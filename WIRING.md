@@ -15,6 +15,8 @@ to both v1 and v2 — only the signal pins move.
 | XIAO ESP32-S3 Sense | D6 (GPIO 43) | UART TX → C3 RX |
 | XIAO ESP32-S3 Sense | D7 (GPIO 44) | UART RX ← C3 TX (optional) |
 
+![SentinelNet v2 split-board wiring diagram](docs/wiring-diagram.svg)
+
 ## v1 single board: XIAO ESP32-S3 Sense
 
 | XIAO Pin | GPIO | Function |

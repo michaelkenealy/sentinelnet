@@ -233,6 +233,8 @@ sentinelnet/
 
 ## Hardware
 
+![SentinelNet v2 split-board wiring diagram](docs/wiring-diagram.svg)
+
 - XIAO ESP32-S3 Sense (camera)
 - ESP32-C3 Super Mini (control, v2 only)
 - 2x hobby servo (pan/tilt)
