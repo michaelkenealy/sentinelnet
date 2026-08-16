@@ -1,0 +1,9 @@
+secrets.ini
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+captures/
+*.pt
+.venv/
+venv/
