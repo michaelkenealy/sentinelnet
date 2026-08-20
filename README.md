@@ -215,8 +215,47 @@ seams (fragile radios, shared power budgets, boards that couldn't survive
 their own iteration cycle) into one that doesn't have those seams to begin
 with.
 
-The UNO Q build isn't in this repo yet — this repo is the ESP32-era history
-that the rebuild is directly informed by.
+## V4 — a dual-CSI shield for the UNO Q (prepared, not yet ordered)
+
+**Attribution up front, because it matters: the PCB in
+[`hardware/uno-q-mipi-shield/`](hardware/uno-q-mipi-shield/) was not
+designed by me.** It's [Camemake](https://github.com/Camemake)'s open-hardware
+dual MIPI-CSI shield for the Arduino UNO Q
+([`Camemake-Arduino-Uno-Q-Vision-Adaptor`](https://github.com/Camemake/Camemake-Arduino-Uno-Q-Vision-Adaptor),
+GPL-3.0). Full credit for the schematic and layout belongs there — see
+[`hardware/uno-q-mipi-shield/ATTRIBUTION.md`](hardware/uno-q-mipi-shield/ATTRIBUTION.md)
+for the details, and note that subdirectory carries Camemake's GPL-3.0
+license, not this repo's MIT license.
+
+The Grove Vision AI V2 talks to the UNO Q over a 4-pin Grove connector —
+either I2C or UART depending on config, and the datasheet caps UART at
+115200 baud. That's plenty for a bounding box and a class label, nowhere
+near enough for a live video feed. Which means the UNO Q's actual selling
+point for this project — a Linux side with 4GB of RAM and a real GPU,
+sitting a few centimetres from the STM32 doing the servo/pump timing — can't
+be fed anything richer than metadata and the occasional audit snapshot over
+that link. Camemake's shield is the fix: it routes a camera straight into
+the UNO Q's own dual MIPI CSI-2 connectors, full bandwidth, no serial bridge
+in the way.
+
+What I actually did with it was sourcing and verification work, not design
+work. Camemake's original BOM had the 10kΩ and 1kΩ resistor MPNs swapped
+between the enable pull-ups and the gate series resistors — caught by
+cross-checking against LCSC/UNI-ROYAL part numbers. The upstream docs also
+had the J3/J4 camera FPC connectors documented as bottom-contact when the
+Würth datasheet confirms they're top-contact — a mistake that, uncorrected,
+would have put 3.3V on the camera's ground pin. I also verified the routed
+MIPI differential-pair geometry actually computes to ~100Ω on a standard
+JLC 4-layer stackup rather than taking that on faith, and packaged the
+whole thing for ordering through either JLCPCB or PCBWay, turnkey BOMs and
+pick-and-place file included.
+
+It hasn't been ordered yet, so this is a documented "here's the fix, here's
+it fab-ready" entry, not a working board — the honest state of it as of this
+write-up.
+
+The UNO Q build isn't otherwise in this repo yet — the rest of this repo is
+the ESP32-era history that the rebuild is directly informed by.
 
 ## Repo layout
 
@@ -225,6 +264,8 @@ sentinelnet/
 ├── v1-single-board/     V1: everything on one XIAO ESP32-S3 Sense
 ├── v2-split-board/      V2: camera board + control board over UART (current baseline)
 ├── vision-ai-v2/        V3: Grove Vision AI V2 detour, USB serial, on-device NPU
+├── hardware/
+│   └── uno-q-mipi-shield/  V4: dual-CSI shield for UNO Q, fab-ready, GPL-3.0 (Camemake), not yet ordered
 ├── yolo/                Laptop-side YOLOv8 detector used with v2 (MJPEG + UDP)
 ├── scripts/             Launcher script (Windows)
 ├── WIRING.md            Pin references and assembly notes

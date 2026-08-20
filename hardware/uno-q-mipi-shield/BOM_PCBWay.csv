@@ -1,0 +1,10 @@
+Item,Designator,Qty,Manufacturer,Manufacturer Part Number,Package/Footprint,Description,Substitute OK?,Notes
+1,"C1,C3",2,Samsung Electro-Mechanics,CL05A106MQ5NUNC,0402,"10uF 6.3V X5R +/-20% ceramic capacitor",Yes,"Any 10uF >=6.3V X5R 0402 (LCSC C15525); on 3.3V rail"
+2,"C2,C4,C5,C6,C7,C8",6,Samsung Electro-Mechanics,CL05B104KO5NNNC,0402,"100nF 16V X7R +/-10% ceramic capacitor",Yes,"Any 100nF >=16V X7R 0402 (LCSC C1525)"
+3,"J1,J2",2,Samtec,FTSH-130-01-L-DV-TR,SMT 2x30 1.27mm,"Header 2x30 1.27mm male SMT (JMEDIA/JMISC top-side pass-through)",No,"Exact MPN required"
+4,"J3,J4",2,Wurth Elektronik,68712214022,SMT FPC 22P 0.5mm,"WR-FPC connector 22-pos 0.5mm ZIF horizontal TOP contact flip actuator (camera ports CAM0/CAM1)",No,"CRITICAL: must be TOP contact. A bottom-contact substitute mirrors all 22 signals and will reverse camera power. Exact MPN or verified pad+orientation-identical part only"
+5,"J5,J6",2,Samtec,FLE-130-01-G-DV,SMT 2x30 1.27mm,"Socket 2x30 1.27mm female SMT (BOTTOM side; mates to UNO Q JMEDIA/JMISC)",No,"Bottom-side part. May be marked DNP and hand-soldered if single-side assembly is chosen"
+6,"Q1,Q2",2,Infineon,BSS816NWH6327XTSA1,SOT-323,"N-ch MOSFET 20V ultra-logic-level Vth 0.3-0.75V (camera enable)",No,"1.8V gate drive required; do not substitute standard-Vth FETs. LCSC C22366684 is the HXY-branded equivalent used in the Camemake/JLC BOM - also acceptable"
+7,"R1,R2",2,UNI-ROYAL,0402WGF1002TCE,0402,"10k Ohm 1% 1/16W chip resistor (enable pull-ups)",Yes,"Any 10k 1% 0402 (LCSC C25744). NOTE: the upstream Camemake BOM.xlsx has the 10k/1k MPNs swapped - this line is the corrected pairing"
+8,"R3,R4",2,UNI-ROYAL,0402WGF1001TCE,0402,"1k Ohm 1% 1/16W chip resistor (gate series)",Yes,"Any 1k 1% 0402 (LCSC C11702). See swap note on item 7"
+9,"U1,U2",2,Texas Instruments,TCA9406DCTR,SM8/SSOP-8 (DCT),"2-bit bidirectional I2C level translator 1.8V<->3.3V with internal pull-ups",No,"Exact MPN required (LCSC C337496)"
