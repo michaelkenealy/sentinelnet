@@ -1,5 +1,7 @@
 # SentinelNet: From a Stubbed Water-Spray Idea to an AI Deterrent on Arduino UNO Q
 
+A camera-and-pump turret that spots cats in the yard and gives them a gentle, harmless squirt of water — no poison, no shock, no ultrasound that upsets the local birdlife.
+
 ## Origin story
 
 My neighbours seem to own a lot of cats. On average we get around 7 visits to the front and back of our house. We also love birds and have lots of native trees next to our house. Unfortunately the more the cats visit the more the native bird population seems to decrease.
@@ -71,7 +73,7 @@ Training a model is easy, but like all models - its bad data in, bad data out. I
 
 **V2 — split architecture.** I broke it into two boards: a dedicated camera board handling the video stream and bridging frames over UART, and a separate control board handling positioning, pump triggering, and its own lightweight web UI (Server AP on on ESP32-C3). I tried leaving this outside but of course the battery life and not knowing if it detected and sprayed water at the right time was an issue.
 
-**V3 — the detour that pointed at the real fix.** Most recently, I started routing detection through a dedicated vision AI module over shared WiFi and ran YOLOv11 on a laptop with a GPU and 8GB VRAM.
+**V3 — the detour that pointed at the real fix.** Most recently, I started routing detection through a dedicated vision AI module over shared WiFi and ran YOLOv11 on a laptop with a GPU and 8GB VRAM (see [`yolo/detect.py`](yolo/detect.py)).
 
 I opted to have it try one WiFi, if failed try the next available. Then send a Telegram bot message with the Wifi logged onto and a photo to see what was present.
 
@@ -81,13 +83,13 @@ A few of these are worth including in the write-up honestly, because they're exa
 
 3D design and printing is a skill in of itself. This was my first time designing in Onshape and using a 3D printer. Expect lots of time to do trial and error testing (setting z-scores etc).
 
-The number of flashes meant I broke the camera. Turned out a raw sensor reset or manual exposure pulse could leave the sensor output corrupted on reconnect. Fix: re-apply every sensor setting and deliberately drain the first ~20 stale frames on every new stream connection. I built a standalone isolation rig — bare WiFi AP, bare MJPEG stream, pass/fail LED codes — just to separate hardware fault from software fault while chasing this.
+The number of flashes meant I broke the camera. Turned out a raw sensor reset or manual exposure pulse could leave the sensor output corrupted on reconnect. Fix: re-apply every sensor setting and deliberately drain the first ~20 stale frames on every new stream connection (see [`v2-split-board/src/camera_main.cpp`](v2-split-board/src/camera_main.cpp), `streamTask`). I built a standalone isolation rig — bare WiFi AP, bare MJPEG stream, pass/fail LED codes — just to separate hardware fault from software fault while chasing this (see [`camera_test.cpp`](v2-split-board/src/camera_test.cpp)).
 
 The board would hang with no recovery path. I found Claude code 1/5 here, but Codex 5/5 for handling errors better. Still, reboots were a bug not a feature.
 
 Misdiagnosis costs time. Stream drops, Wifi issue, failed alert messages, random disconnects. => disconnected WiFi antenna on the camera board.
 
-The video stream could only serve one client at a time. A leftover browser tab or stale viewer window could starve out a fresh connection. I ended up rewriting the detection client from a standard video-capture library to a custom JPEG-marker scanner with an auto-reconnect thread, just to survive that.
+The video stream could only serve one client at a time. A leftover browser tab or stale viewer window could starve out a fresh connection. I ended up rewriting the detection client from a standard video-capture library to a custom JPEG-marker scanner with an auto-reconnect thread, just to survive that (see `FreshFrame` in [`yolo/detect.py`](yolo/detect.py)).
 
 IMU drift was never really corrected. Needed to get wheels with encoders.
 
@@ -111,7 +113,7 @@ Motion sensors never worked out. I tried several off-the-shelf PIR/motion sensor
 
 ## Grove Vision AI V2
 
-I had to get a new camera to experiment properly. Off the shelf, cat detection worked immediately with Seeed's own tooling — a strong early signal that offloading inference to dedicated NPU hardware, rather than fighting a general-purpose WiFi MCU to do vision on top of everything else, was the right direction.
+I had to get a new camera to experiment properly. Off the shelf, cat detection worked immediately with Seeed's own tooling — a strong early signal that offloading inference to dedicated NPU hardware, rather than fighting a general-purpose WiFi MCU to do vision on top of everything else, was the right direction. That experiment lives in [`vision-ai-v2/`](vision-ai-v2/).
 
 That's when I saw this competition and got the Arduino Uno Q. I thought it would be interesting to test the camera MIPI feed into the Arduino to see what you can do with 4GB RAM. I saw what was possible with 16MB flash and it was neat but frustrating. The Grove was a set in a better direction but I was wary it might have similar limitations, so wanted to do a side by side.
 
@@ -134,3 +136,64 @@ The V3 detour — routing detection through a dedicated AI vision module over se
 ## Current state and what's left
 
 SentinelNet is being rebuilt on the Arduino UNO Q: camera and species-classification inference — via the Grove Vision AI V2's onboard NPU — feeding into pan/tilt positioning and pump triggering owned by the STM32 real-time side, the two talking over Bridge instead of WiFi. The goal is to get or create a Media Carrier to take high quality raw images directly process them on board and not use a Grove at all (its used because its what I have).
+
+---
+
+*The sections below are repo reference material, not part of the write-up above.*
+
+## Repo layout
+
+```
+sentinelnet/
+├── v1-single-board/     V1: everything on one XIAO ESP32-S3 Sense
+├── v2-split-board/      V2: camera board + control board over UART (current baseline)
+├── vision-ai-v2/        Grove Vision AI V2 detour, USB serial, on-device NPU
+├── hardware/
+│   └── uno-q-mipi-shield/  Dual-CSI shield for UNO Q, fab-ready, GPL-3.0 (Camemake), not yet ordered
+├── yolo/                Laptop-side YOLO detector used with v2 (MJPEG + UDP)
+├── scripts/             Launcher script (Windows)
+├── WIRING.md            Pin references and assembly notes
+└── secrets.ini.example  Template for WiFi/Telegram credentials (copy → secrets.ini)
+```
+
+## Hardware
+
+![SentinelNet v2 split-board wiring diagram](docs/wiring-diagram.svg)
+
+- XIAO ESP32-S3 Sense (camera)
+- ESP32-C3 Super Mini (control, v2 only)
+- 2x hobby servo (pan/tilt)
+- Small relay + R385 water pump
+- 7–12V battery + 5V buck converter (or USB-C for bench testing)
+- Grove Vision AI V2
+
+See [WIRING.md](WIRING.md) for pinouts and assembly.
+
+## Building it
+
+Firmware is [PlatformIO](https://platformio.org/) based.
+
+1. Copy `secrets.ini.example` to `secrets.ini` in the repo root and fill in
+   your own WiFi and (optional) Telegram credentials. `secrets.ini` is
+   gitignored — never commit it.
+2. Open `v2-split-board/` (or `v1-single-board/`) in VS Code / PlatformIO.
+3. `pio run -e camera -t upload` and `pio run -e control -t upload` for v2,
+   or `pio run -t upload` for v1.
+
+For the laptop-side YOLO detector:
+
+```
+pip install -r yolo/requirements.txt
+python yolo/detect.py --ip <camera-board-ip>
+```
+
+Telegram alerts are optional everywhere in this repo — pass `--tg-token` /
+`--tg-chat` to the Python scripts, or set `TG_TOKEN` / `TG_CHAT` as
+environment variables. Nothing will break if you skip them.
+
+## Safety note
+
+This deters, it doesn't harm: the only thing it fires is water, with a
+hard-coded max-on timer in firmware so a stuck trigger can't run the pump
+indefinitely. It's built to be safe for cats, birds, and anything else that
+wanders through the yard.
